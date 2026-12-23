@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#610C18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ทำเนียบดนตรีไทย" />
+  <title>ทำเนียบชมรมดนตรีไทย · รร.นรต.</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #480710;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Prompt", "Segoe UI", sans-serif;
+    }
+
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #480710;
+      z-index: 1;
+    }
+
+    /* หน้าจอโหลดระหว่างรอเว็บทำเนียบเปิด */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      color: #F6E8C8;
+      background:
+        radial-gradient(420px 320px at 50% 38%, rgba(217, 180, 104, 0.20), transparent 70%),
+        linear-gradient(160deg, #6E101D 0%, #480710 58%, #2C0309 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 2px solid rgba(234, 212, 166, 0.72);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 26px rgba(217, 180, 104, 0.25);
+    }
+    .splash-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #FFFDF7;
+    }
+    .splash-sub {
+      font-size: 0.85rem;
+      color: rgba(246, 232, 200, 0.82);
+    }
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(246, 232, 200, 0.25);
+      border-top-color: #EAD4A6;
+      animation: spin 0.85s linear infinite;
+      margin-top: 4px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .splash-retry {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: 1.5px solid #EAD4A6;
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFDF7;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .splash-retry.show { display: inline-flex; }
+
+    /* ปุ่มแนะนำติดตั้งแอป (จะขึ้นเฉพาะเมื่อเบราว์เซอร์รองรับการติดตั้งและยังไม่ได้ติดตั้ง) */
+    #installBanner {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(120px);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px 10px 14px;
+      border-radius: 999px;
+      background: rgba(28, 12, 14, 0.94);
+      border: 1px solid rgba(234, 212, 166, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      color: #FFFDF7;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #installBanner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #installBanner img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+    .install-go {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      background: linear-gradient(135deg, #F6E8C8, #D9A844);
+      color: #3A050C;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .install-close {
+      border: none;
+      background: transparent;
+      color: rgba(246, 232, 200, 0.72);
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-live="polite">
+    <img class="splash-logo" src="./icon-192.png" alt="ตราชมรมดนตรีไทย รร.นรต." />
+    <div class="splash-title">ทำเนียบชมรมดนตรีไทย</div>
+    <div class="splash-sub" id="splashStatus">โรงเรียนนายร้อยตำรวจ · กำลังเปิดระบบ...</div>
+    <div class="splash-spinner" id="splashSpinner"></div>
+    <button type="button" class="splash-retry" id="retryBtn">ลองโหลดใหม่</button>
+  </div>
+
+  <iframe
+    id="appFrame"
+    title="ทำเนียบชมรมดนตรีไทย · รร.นรต."
+    allow="clipboard-write; clipboard-read; camera; microphone"
+    referrerpolicy="no-referrer-when-downgrade"
+  ></iframe>
+
+  <div id="installBanner" role="dialog" aria-label="ติดตั้งแอป">
+    <img src="./icon-192.png" alt="" />
+    <span>ติดตั้งเป็นแอปบนมือถือ</span>
+    <button type="button" class="install-go" id="installBtn">ติดตั้ง</button>
+    <button type="button" class="install-close" id="installDismissBtn" aria-label="ปิด">✕</button>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzNvv1_9k5pkmKe9Pv9AuR6tooLYyzpy6Lh6-vTrJI-xEIhNEaQQ3ynaRMERgvBCA6U/exec';
+
+    const frame = document.getElementById('appFrame');
+    const splash = document.getElementById('splash');
+    const splashStatus = document.getElementById('splashStatus');
+    const splashSpinner = document.getElementById('splashSpinner');
+    const retryBtn = document.getElementById('retryBtn');
+    let fallbackTimer = null;
+
+    function hideSplash() {
+      if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+      splash.classList.add('hide');
+    }
+
+    function loadApp() {
+      splash.classList.remove('hide');
+      retryBtn.classList.remove('show');
+      splashSpinner.style.display = 'block';
+      splashStatus.textContent = 'โรงเรียนนายร้อยตำรวจ · กำลังเปิดระบบ...';
+      frame.src = APPS_SCRIPT_URL;
+
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      fallbackTimer = setTimeout(() => {
+        if (!navigator.onLine) {
+          splashStatus.textContent = 'ไม่พบการเชื่อมต่ออินเทอร์เน็ต';
+          splashSpinner.style.display = 'none';
+          retryBtn.classList.add('show');
+        } else {
+          hideSplash();
+        }
+      }, 10000);
+    }
+
+    frame.addEventListener('load', () => {
+      setTimeout(hideSplash, 250);
+    });
+
+    retryBtn.addEventListener('click', loadApp);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // จัดการปุ่มกดติดตั้ง PWA (Android Chrome / Desktop Chrome / Edge)
+    let deferredPrompt = null;
+    const installBanner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+    const installDismissBtn = document.getElementById('installDismissBtn');
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone() && sessionStorage.getItem('rpca_install_dismissed') !== '1') {
+        installBanner.classList.add('show');
+      }
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installBanner.classList.remove('show');
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (_) {}
+      deferredPrompt = null;
+    });
+
+    installDismissBtn.addEventListener('click', () => {
+      installBanner.classList.remove('show');
+      sessionStorage.setItem('rpca_install_dismissed', '1');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBanner.classList.remove('show');
+      deferredPrompt = null;
+    });
+
+    loadApp();
+  </script>
+</body>
+</html>
